@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper Desk</title>
+<meta name="description" content="Practice trading with pretend money and backtest simple strategy rules in your browser. No broker, no sign-up, no real money.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Paper trading · Backtesting · $0 real money</div>
+      <h1 class="holo">Paper Desk</h1>
+      <p>Practice trading with $10,000 of pretend money and test strategy rules on past prices. Nothing here touches a real brokerage account.</p>
+    </div>
+    <span class="pill" id="srcPill"><span class="dot"></span><span id="srcPillText">Simulated prices</span></span>
+  </header>
+
+  <div class="tape" aria-hidden="true"><div class="tape-track" id="tape"></div></div>
+
+  <section class="datastrip glass" aria-label="Price data">
+    <div class="field grow">
+      <label class="label" for="dataset">Price data</label>
+      <select id="dataset">
+        <option value="trend">SIM-TRND · simulated, long trends</option>
+        <option value="chop">SIM-CHOP · simulated, range-bound</option>
+        <option value="wild">SIM-WILD · simulated, high volatility</option>
+        <option value="csv" disabled>Your CSV (load a file)</option>
+      </select>
+    </div>
+    <label class="btn" for="csvFile">Load CSV of daily prices<input type="file" id="csvFile" accept=".csv,text/csv"></label>
+    <p class="muted" style="margin:0;font-size:.82rem;flex:1 1 260px;min-width:0" id="dataInfo">Needs Date and Close columns; Open, High and Low are used if present. Yahoo Finance, Stooq and Nasdaq downloads work.</p>
+  </section>
+
+  <nav class="tabs glass" role="tablist">
+    <a href="#paper" role="tab" id="tab-paper" aria-selected="true">Paper trade</a>
+    <a href="#backtest" role="tab" id="tab-backtest" aria-selected="false">Backtest</a>
+  </nav>
+
+  <!-- PAPER TRADING -->
+  <section id="view-paper" class="grid">
+    <div class="panel glass">
+      <div class="panel-head">
+        <h2 id="pTicker">SIM-TRND</h2>
+        <span class="mono muted" id="pBarInfo"></span>
+      </div>
+      <div class="chart price"><canvas id="pChart" aria-label="Price chart"></canvas></div>
+      <div class="readout" id="pReadout">&nbsp;</div>
+      <div class="controls">
+        <button class="primary" id="pNext" title="Shortcut: right arrow">Next day ▸</button>
+        <button id="pPlay" title="Shortcut: space">Play</button>
+        <select id="pSpeed" aria-label="Playback speed">
+          <option value="1200">Slow</option>
+          <option value="500" selected>Normal</option>
+          <option value="150">Fast</option>
+        </select>
+        <span class="spacer"></span>
+        <button id="pReset">Start over</button>
+      </div>
+      <p class="muted" style="margin:0;font-size:.82rem">Prices reveal one day at a time, so you can't see the future. Keys: <span class="kbd">→</span> next day, <span class="kbd">Space</span> play or pause, <span class="kbd">B</span> buy, <span class="kbd">S</span> sell.</p>
+      <h2 style="margin-top:8px">Your trades</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="l">Date</th><th class="l">Side</th><th>Shares</th><th>Price</th><th>Fee</th><th>Realized P&amp;L</th></tr></thead>
+        <tbody id="pTrades"></tbody>
+      </table></div>
+    </div>
+
+    <aside class="panel drip" aria-label="Account">
+      <div>
+        <div class="label">Account value</div>
+        <div class="big holo" id="pEquity">$10,000.00</div>
+        <div class="mono" id="pReturn" style="font-size:.9rem">+0.00%</div>
+      </div>
+      <dl class="kv">
+        <dt>Cash</dt><dd id="pCash"></dd>
+        <dt>Shares held</dt><dd id="pPos"></dd>
+        <dt>Average cost</dt><dd id="pAvg"></dd>
+        <dt>Open P&amp;L</dt><dd id="pUnreal"></dd>
+        <dt>Realized P&amp;L</dt><dd id="pReal"></dd>
+        <dt>Fees paid</dt><dd id="pFees"></dd>
+        <dt>Buy &amp; hold, same days</dt><dd id="pBH"></dd>
+      </dl>
+      <div class="ticket">
+        <div class="panel-head"><h2>Order</h2><span class="mono" id="pPrice"></span></div>
+        <div class="row">
+          <div class="field"><label class="label" for="pQty">Shares</label><input type="number" id="pQty" min="1" step="1" value="10"></div>
+          <button id="pMax" style="flex:0 0 auto">Max</button>
+        </div>
+        <div class="row">
+          <button class="buy" id="pBuy">Buy</button>
+          <button class="sell" id="pSell">Sell</button>
+        </div>
+        <button id="pFlat">Close whole position</button>
+        <div class="status" id="pStatus" role="status" aria-live="polite"></div>
+      </div>
+      <details>
+        <summary class="label" style="cursor:pointer">Account settings</summary>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+          <div class="params">
+            <div class="field"><label class="label" for="pCap">Starting cash ($)</label><input type="number" id="pCap" value="10000" min="100" step="100"></div>
+            <div class="field"><label class="label" for="pComm">Fee per order ($)</label><input type="number" id="pComm" value="0" min="0" step="0.5"></div>
+            <div class="field full"><label class="label" for="pSlip">Slippage (basis points)</label><input type="number" id="pSlip" value="5" min="0" step="1"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="pShort"> Allow short selling</label>
+          <p class="note">Orders fill at the last shown price, moved against you by the slippage. Starting cash applies when you start over.</p>
+        </div>
+      </details>
+    </aside>
+  </section>
+
+  <!-- BACKTEST -->
+  <section id="view-backtest" class="grid" hidden>
+    <div class="panel glass" style="gap:16px">
+      <div class="metrics" id="bMetrics"></div>
+      <div>
+        <div class="panel-head"><h2>Account value</h2>
+          <div class="legend"><span><i class="holo-bar"></i>Strategy</span><span><i style="background:var(--muted)"></i>Buy &amp; hold</span></div>
+        </div>
+        <div class="chart equity"><canvas id="bEquity" aria-label="Equity curve"></canvas></div>
+        <div class="readout" id="bEqReadout">&nbsp;</div>
+      </div>
+      <div>
+        <div class="panel-head"><h2>Price and signals</h2>
+          <div class="legend" id="bPriceLegend"></div>
+        </div>
+        <div class="chart price"><canvas id="bPrice" aria-label="Price chart with trades"></canvas></div>
+        <div class="readout" id="bPxReadout">&nbsp;</div>
+      </div>
+      <div>
+        <h2 style="margin-bottom:8px">Trades</h2>
+        <div class="tablewrap"><table>
+          <thead><tr><th class="l">Side</th><th class="l">Entry</th><th class="l">Exit</th><th>Shares</th><th>Entry px</th><th>Exit px</th><th>Return</th><th>P&amp;L</th></tr></thead>
+          <tbody id="bTrades"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <aside class="panel glass" aria-label="Strategy settings">
+      <div class="field"><label class="label" for="bStrat">Strategy</label>
+        <select id="bStrat">
+          <option value="sma">Moving-average crossover</option>
+          <option value="rsi">RSI pullback</option>
+          <option value="breakout">Channel breakout</option>
+          <option value="hold">Buy and hold</option>
+        </select>
+      </div>
+      <p class="muted" id="bDesc" style="margin:0;font-size:.88rem"></p>
+      <div class="params" id="bParams"></div>
+      <div class="params" style="border-top:1px solid var(--line);padding-top:12px">
+        <div class="field"><label class="label" for="bCap">Starting cash ($)</label><input type="number" id="bCap" value="10000" min="100" step="100"></div>
+        <div class="field"><label class="label" for="bSize">Cash per trade (%)</label><input type="number" id="bSize" value="100" min="1" max="100" step="1"></div>
+        <div class="field"><label class="label" for="bComm">Fee per order ($)</label><input type="number" id="bComm" value="1" min="0" step="0.5"></div>
+        <div class="field"><label class="label" for="bSlip">Slippage (bps)</label><input type="number" id="bSlip" value="5" min="0" step="1"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="bShort"> Allow short positions</label>
+      <div class="status err" id="bStatus" role="status" aria-live="polite"></div>
+      <p class="note">Signals are read at each day's close and filled at the next day's open, so the test never trades on prices it couldn't have seen. Results on past or simulated prices don't predict future returns.</p>
+    </aside>
+  </section>
+</div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

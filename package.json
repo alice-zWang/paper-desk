@@ -1,0 +1,13 @@
+{
+  "name": "paper-desk",
+  "version": "1.0.0",
+  "description": "Paper-trading simulator and strategy backtester that runs in the browser.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
